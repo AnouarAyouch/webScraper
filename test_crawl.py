@@ -1,0 +1,93 @@
+import unittest 
+from crawl import (
+    extract_page_data,
+    normalize_url  ,
+    get_h1_from_html , 
+    get_urls_from_html ,
+    get_images_from_html
+)
+class TestNormalizeUrl(unittest.TestCase):
+    def test_normalize_url(self):
+        input_url = "https://blog.boot.dev/path"
+        actual = normalize_url(input_url)
+        expected = "blog.boot.dev/path"
+        self.assertEqual(actual, expected)
+    def test_get_h1_from_html(self):
+        html = """<html>
+  <body>
+    <h1>Welcome to Boot.dev</h1>
+    <main>
+      <p>Learn to code by building real projects.</p>
+      <p>This is the second paragraph.</p>
+    </main>
+  </body>
+</html>"""
+        actual = get_h1_from_html(html)
+        expected = "Welcome to Boot.dev"  
+        self.assertEqual(actual, expected)
+    def test_get_urls_from_html_absolute(self):
+        input_url = "https://blog.boot.dev"
+        input_body = '<html><body><a href="https://blog.boot.dev"><span>Boot.dev</span></a></body></html>'
+        actual = get_urls_from_html(input_body, input_url)
+        expected = ["https://blog.boot.dev"]
+        self.assertEqual(actual, expected)
+
+    def test_get_urls_from_html_relative(self):
+        input_url = "https://blog.boot.dev"
+        input_body = (
+            '<html><body><a href="/path/one"><span>Boot.dev</span></a></body></html>'
+        )
+        actual = get_urls_from_html(input_body, input_url)
+        expected = ["https://blog.boot.dev/path/one"]
+        self.assertEqual(actual, expected)
+
+    def test_get_urls_from_html_both(self):
+        input_url = "https://blog.boot.dev"
+        input_body = '<html><body><a href="/path/one"><span>Boot.dev</span></a><a href="https://other.com/path/one"><span>Boot.dev</span></a></body></html>'
+        actual = get_urls_from_html(input_body, input_url)
+        expected = ["https://blog.boot.dev/path/one", "https://other.com/path/one"]
+        self.assertEqual(actual, expected)
+
+    def test_get_images_from_html_absolute(self):
+        input_url = "https://blog.boot.dev"
+        input_body = '<html><body><img src="https://blog.boot.dev/logo.png" alt="Logo"></body></html>'
+        actual = get_images_from_html(input_body, input_url)
+        expected = ["https://blog.boot.dev/logo.png"]
+        self.assertEqual(actual, expected)
+
+    def test_get_images_from_html_relative(self):
+        input_url = "https://blog.boot.dev"
+        input_body = '<html><body><img src="/logo.png" alt="Logo"></body></html>'
+        actual = get_images_from_html(input_body, input_url)
+        expected = ["https://blog.boot.dev/logo.png"]
+        self.assertEqual(actual, expected)
+
+    def test_get_images_from_html_multiple(self):
+        input_url = "https://blog.boot.dev"
+        input_body = '<html><body><img src="/logo.png" alt="Logo"><img src="https://cdn.boot.dev/banner.jpg"></body></html>'
+        actual = get_images_from_html(input_body, input_url)
+        expected = ["https://blog.boot.dev/logo.png", "https://cdn.boot.dev/banner.jpg"]
+        self.assertEqual(actual, expected)
+    def test_extract_page_data(self):
+        input_url = "https://blog.boot.dev"
+        input_body = """<html>
+    <body> 
+        <h1>Welcome to Boot.dev</h1>
+        <p>Learn to code by building real projects.</p>
+        <a href="/path/one">Link One</a>
+        <a href="https://other.com/path/two">Link Two</a>
+        <img src="/logo.png" alt="Logo">
+        <img src="https://cdn.boot.dev/banner.jpg" alt="Banner">
+    </body>
+</html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            'url': 'blog.boot.dev',
+            'h1': 'Welcome to Boot.dev',
+            'urls': ['https://blog.boot.dev/path/one', 'https://other.com/path/two'],
+            'images': ['https://blog.boot.dev/logo.png', 'https://cdn.boot.dev/banner.jpg']
+        }
+        self.assertEqual(actual, expected)
+        
+if __name__ == "__main__":
+    unittest.main()
